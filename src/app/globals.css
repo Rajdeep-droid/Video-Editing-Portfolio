@@ -1,0 +1,216 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+/* ------------------------------------------------------------------ */
+/*  Design tokens                                                      */
+/* ------------------------------------------------------------------ */
+@theme {
+  --color-ink: #050505;
+  --color-surface: #0d0d0d;
+  --color-line: rgb(255 255 255 / 0.1);
+  --color-paper: #f2f1ec;
+  --color-mute: #7a7a7a;
+  --color-signal: #2d5bff;
+
+  --ease-cinema: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-spin-slow: spin 14s linear infinite;
+  --animate-blink: blink 1.2s steps(2, start) infinite;
+  --animate-kenburns: kenburns 18s ease-in-out infinite alternate;
+}
+
+/* Wide, landscape screens (laptops, tablets sideways) — the "desktop" composition. */
+@custom-variant wide (@media (min-width: 768px) and (orientation: landscape));
+/* Phones held sideways: wide but very short. Declared after `wide` so it wins. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 520px));
+
+@theme inline {
+  --font-display: var(--font-archivo), "Arial Black", system-ui, sans-serif;
+  --font-sans: var(--font-inter-tight), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@keyframes kenburns {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.16) translate3d(-2%, -1.5%, 0);
+  }
+}
+
+@keyframes scrollcue {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
+}
+
+@keyframes grain {
+  0% { transform: translate3d(0, 0, 0); }
+  12% { transform: translate3d(-4%, -6%, 0); }
+  25% { transform: translate3d(-9%, 3%, 0); }
+  37% { transform: translate3d(5%, -9%, 0); }
+  50% { transform: translate3d(-3%, 8%, 0); }
+  62% { transform: translate3d(-8%, -2%, 0); }
+  75% { transform: translate3d(7%, 5%, 0); }
+  87% { transform: translate3d(2%, -7%, 0); }
+  100% { transform: translate3d(-5%, 4%, 0); }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Base                                                               */
+/* ------------------------------------------------------------------ */
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-ink);
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-signal);
+    outline-offset: 4px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html.has-cursor,
+    html.has-cursor * {
+      cursor: none !important;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Type utilities                                                     */
+/* ------------------------------------------------------------------ */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: "wdth" 125;
+  text-transform: uppercase;
+  line-height: 0.84;
+  letter-spacing: -0.035em;
+}
+
+@utility display-narrow {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variation-settings: "wdth" 100;
+  text-transform: uppercase;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+
+@utility label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@utility outline-text {
+  color: transparent;
+  -webkit-text-stroke: max(1px, 0.012em) var(--stroke, var(--color-paper));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Motion primitives                                                  */
+/* ------------------------------------------------------------------ */
+
+/* Masked line reveal: hidden until JS animates it in. */
+[data-reveal] [data-line] {
+  display: block;
+  transform: translate3d(0, 108%, 0);
+  will-change: transform;
+}
+
+/* Rolling hover text (RollText) */
+.roll {
+  display: inline-flex;
+  overflow: hidden;
+  vertical-align: top;
+  padding-block: 0.06em;
+  margin-block: -0.06em;
+}
+.roll-char {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+  transition: transform 0.7s var(--ease-expo);
+  transition-delay: calc(var(--i) * 16ms);
+}
+.roll-char::after {
+  content: attr(data-char);
+  position: absolute;
+  left: 0;
+  top: 100%;
+  color: var(--roll-color, var(--color-signal));
+}
+.roll-trigger:focus-visible .roll-char {
+  transform: translate3d(0, -100%, 0);
+}
+/* Only real hover — avoids "sticky" hover states after a tap on touch screens. */
+@media (hover: hover) {
+  .roll-trigger:hover .roll-char {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+/* Film grain overlay */
+.grain {
+  position: fixed;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0.075;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1s steps(8) infinite;
+}
+
+/* Preloader is skipped (no flash) once seen this session */
+html[data-intro="seen"] .preloader {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Reduced motion: everything visible, nothing drifting               */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] [data-line] {
+    transform: none !important;
+  }
+  .grain {
+    animation: none;
+  }
+  .roll-char {
+    transition: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
